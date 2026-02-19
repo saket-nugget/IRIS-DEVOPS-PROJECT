@@ -1,0 +1,39 @@
+name: Build and Push to ACR
+
+# 1. When should this run? Every time you push to the 'main' branch.
+on:
+  push:
+    branches:
+      - main
+
+# 2. What should it do? Let's give the GitHub server a job.
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest # This is a free Linux server GitHub gives you to run the job
+
+    steps:
+    # A. Download your code onto the GitHub server
+    - name: Check out the code
+      uses: actions/checkout@v3
+
+    # B. Unlock your Azure Warehouse using the secrets we just hid in the vault
+    - name: Log in to Azure Container Registry
+      uses: azure/docker-login@v1
+      with:
+        login-server: saketreg.azurecr.io
+        username: ${{ secrets.REGISTRY_USERNAME }}
+        password: ${{ secrets.REGISTRY_PASSWORD }}
+
+    # C. Build and Push the Backend
+    - name: Build and Push Backend
+      run: |
+        cd IRIS_BACKEND
+        docker build -t saketreg.azurecr.io/iris-backend:latest .
+        docker push saketreg.azurecr.io/iris-backend:latest
+
+    # D. Build and Push the Frontend
+    - name: Build and Push Frontend
+      run: |
+        cd IRIS_FRONTEND
+        docker build -t saketreg.azurecr.io/iris-frontend:latest .
+        docker push saketreg.azurecr.io/iris-frontend:latest
